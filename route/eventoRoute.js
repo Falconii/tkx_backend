@@ -7,6 +7,8 @@ const eventoSrv = require("../service/eventoService");
 const funcoes = require("../email/funcoes.js");
 const liberacao = require("../util/liberacaoEvento");
 router.use(autenticarToken);
+const { exigirGrupoNaEscrita } = require("../middleware/autorizacao");
+router.use(exigirGrupoNaEscrita(1, 3, 99)); // perfil conferido no servidor (403)
 /* ROTA GETONE evento */
 router.get("/:id_empresa/:id", async function (req, res) {
   try {

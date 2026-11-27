@@ -85,4 +85,5 @@ app.use("/api/tarefa", require("./route/tarefaRoute.js"));
 app.listen(PORT, () => {
   console.log(`Servidor No Ar. Porta ${PORT}`);
   require("./service/processamentoService").startProcessamentoTarefas(20);
+  require("./service/limpezaTarefasService").startLimpezaTarefas();
 });

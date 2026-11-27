@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA categoriacontadores */
 const db = require('../infra/database');
 
@@ -14,7 +15,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getCategoriacontadores = function(id_empresa,id_evento,id_categoria){
-	strSql = ` select   
+	strSql = sql` select   
 			   catcon.id_empresa as  id_empresa  
 			,  catcon.id_evento as  id_evento  
 			,  catcon.id_categoria as  id_categoria  
@@ -38,27 +39,27 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `catcon.id_empresa = ${params.id_empresa} `;
+		where += sql`catcon.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id_evento != null && params.id_evento !== 0){
 		if (where != "") where += " and "; 
-		where += `catcon.id_evento = ${params.id_evento} `;
+		where += sql`catcon.id_evento = ${params.id_evento} `;
 	}
 	if (params.id_categoria != null && params.id_categoria !== 0){
 		if (where != "") where += " and "; 
-		where += `catcon.id_categoria = ${params.id_categoria} `;
+		where += sql`catcon.id_categoria = ${params.id_categoria} `;
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM categoriacontadores catcon      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   catcon.id_empresa as  id_empresa  
 			,  catcon.id_evento as  id_evento  
 			,  catcon.id_categoria as  id_categoria  
@@ -66,7 +67,7 @@ if (params) {
 			,  catcon.user_insert as  user_insert  
 			,  catcon.user_update as  user_update     
 			FROM categoriacontadores catcon      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -82,7 +83,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertCategoriacontadores = function(categoriacontadores){
-	strSql = `insert into categoriacontadores (
+	strSql = sql`insert into categoriacontadores (
 		     id_empresa 
 		 ,   id_evento 
 		 ,   id_categoria 
@@ -103,7 +104,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateCategoriacontadores = function(categoriacontadores){
-	strSql = `update   categoriacontadores set  
+	strSql = sql`update   categoriacontadores set  
 		     contador = ${categoriacontadores.contador} 
  		 ,   user_insert = ${categoriacontadores.user_insert} 
  		 ,   user_update = ${categoriacontadores.user_update} 
@@ -112,7 +113,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteCategoriacontadores = function(id_empresa,id_evento,id_categoria){
-	strSql = `delete from categoriacontadores 
+	strSql = sql`delete from categoriacontadores 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  id_categoria = ${id_categoria}  `;
  	return  db.oneOrNone(strSql);
 }

@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA usuarios */
 const db = require("../infra/database");
 
@@ -58,9 +59,8 @@ exports.getUsuario = function (id_empresa, id) {
 			,  gru.descricao as  grupo_descricao    
  			FROM usuarios usu 	  
 				 inner join gruposusuarios gru on gru.id_empresa = usu.id_empresa and gru.codigo = usu.grupo   
-			 where usu.id_empresa = ${id_empresa} and  usu.id = ${id}  `;
-			 console.log("getUsuario", strSql);
-  return db.oneOrNone(strSql);
+			 where usu.id_empresa = $1 and  usu.id = $2  `;
+  return db.oneOrNone(strSql, [id_empresa, id]);
 };
 /* CRUD GET ALL*/
 exports.getUsuarios = function (params) {
@@ -80,48 +80,48 @@ exports.getUsuarios = function (params) {
     if (orderby != "") orderby = " order by " + orderby;
     if (params.id_empresa != null && params.id_empresa !== 0) {
       if (where != "") where += " and ";
-      where += `usu.id_empresa = ${params.id_empresa} `;
+      where += sql`usu.id_empresa = ${params.id_empresa} `;
     }
     if (params.id != null && params.id !== 0) {
       if (where != "") where += " and ";
-      where += `usu.id = ${params.id} `;
+      where += sql`usu.id = ${params.id} `;
     }
     if (params.razao != null && params.razao.trim() !== "") {
       if (where != "") where += " and ";
       if (params.sharp) {
-        where += `usu.razao = '${params.razao}' `;
+        where += sql`usu.razao = '${params.razao}' `;
       } else {
-        where += `usu.razao like '%${params.razao.trim()}%' `;
+        where += sql`usu.razao like '%${params.razao.trim()}%' `;
       }
     }
     if (params.cnpj_cpf != null && params.cnpj_cpf.trim() !== "") {
       if (where != "") where += " and ";
       if (params.sharp) {
-        where += `usu.cnpj_cpf = '${params.cnpj_cpf}' `;
+        where += sql`usu.cnpj_cpf = '${params.cnpj_cpf}' `;
       } else {
-        where += `usu.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
+        where += sql`usu.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
       }
     }
     if (params.grupo != null && params.grupo !== 0) {
       if (where != "") where += " and ";
-      where += `usu.grupo = ${params.grupo} `;
+      where += sql`usu.grupo = ${params.grupo} `;
     }
 	 if (params.nivel != null && params.nivel !== 0) {
       if (where != "") where += " and ";
-      where += ` ( usu.grupo >= ${params.grupo} and  usu.grupo < 99 ) `;
+      where += sql` ( usu.grupo >= ${params.grupo} and  usu.grupo < 99 ) `;
     }
     if (where != "") where = " where " + where;
     if (params.pagina != null && params.pagina != 0) {
-      paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+      paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
     }
     if (params.contador == "S") {
-      sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+      sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM usuarios usu   
 				 inner join gruposusuarios gru on gru.id_empresa = usu.id_empresa and gru.codigo = usu.grupo   
-				  ${where} `;
+				  ${raw(where)} `;
       return db.one(sqlStr);
     } else {
-      strSql = `select   
+      strSql = sql`select   
 			   usu.id_empresa as  id_empresa  
 			,  usu.id as  id  
 			,  usu.cnpj_cpf as  cnpj_cpf  
@@ -147,7 +147,7 @@ exports.getUsuarios = function (params) {
 			,  gru.descricao as  grupo_descricao     
 			FROM usuarios usu   
 				 inner join gruposusuarios gru on gru.id_empresa = usu.id_empresa and gru.codigo = usu.grupo   
-			${where} 			${orderby} ${paginacao} `;
+			${raw(where)} 			${raw(orderby)} ${raw(paginacao)} `;
 			console.log("getUsuarios", strSql);
       return db.manyOrNone(strSql);
     }
@@ -183,7 +183,7 @@ exports.getUsuarios = function (params) {
 };
 /* CRUD - INSERT */
 exports.insertUsuario = function (usuario) {
-  strSql = `insert into usuarios (
+  strSql = sql`insert into usuarios (
 		     id_empresa 
 		 ,   cnpj_cpf 
 		 ,   razao 
@@ -235,7 +235,7 @@ exports.insertUsuario = function (usuario) {
 };
 /* CRUD - UPDATE */
 exports.updateUsuario = function (usuario) {
-  strSql = `update   usuarios set  
+  strSql = sql`update   usuarios set  
 		     cnpj_cpf = '${usuario.cnpj_cpf}' 
  		 ,   razao = '${usuario.razao}' 
  		 ,   cadastr = '${shared.formatDateYYYYMMDD(usuario.cadastr)}'
@@ -261,7 +261,7 @@ exports.updateUsuario = function (usuario) {
 };
 
 exports.updateUsuarioAtivo = function (usuario) {
-  strSql = `update   usuarios set  
+  strSql = sql`update   usuarios set  
  		     ativo = '${usuario.ativo}' 
  		 ,   user_update = ${usuario.user_update} 
  		 where id_empresa = ${usuario.id_empresa} and  id = ${usuario.id}  returning * `;
@@ -270,7 +270,7 @@ exports.updateUsuarioAtivo = function (usuario) {
 
 /* CRUD - DELETE */
 exports.deleteUsuario = function (id_empresa, id) {
-  strSql = `delete from usuarios 
+  strSql = sql`delete from usuarios 
 		 where id_empresa = ${id_empresa} and  id = ${id}  `;
   return db.oneOrNone(strSql);
 };
@@ -281,11 +281,8 @@ exports.updatesenhaUsuario = function (
   senha,
   reciclar,
 ) {
-  strSql = `update   usuarios set  
-		     senha = '${senha}' 
-			 ,   trocarsenha = '${reciclar}' 
-			 where id_empresa = ${id_empresa} and  id = ${id_usuario}  returning * `;
-  console.log("updatesenhaUsuario", strSql);
-
-  return db.oneOrNone(strSql);
+  return db.oneOrNone(
+    "update usuarios set senha = $1, trocarsenha = $2 where id_empresa = $3 and id = $4 returning *",
+    [senha, reciclar, id_empresa, id_usuario],
+  );
 };

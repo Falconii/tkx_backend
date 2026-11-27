@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA gruposusuarios */
 const db = require('../infra/database');
 
@@ -13,7 +14,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getGrupousuario = function(id_empresa,codigo){
-	strSql = ` select   
+	strSql = sql` select   
 			   grupo.id_empresa as  id_empresa  
 			,  grupo.codigo as  codigo  
 			,  grupo.descricao as  descricao  
@@ -38,45 +39,45 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `grupo.id_empresa = ${params.id_empresa} `;
+		where += sql`grupo.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.codigo != null && params.codigo !== 0){
 		if (where != "") where += " and "; 
-		where += `grupo.codigo = ${params.codigo} `;
+		where += sql`grupo.codigo = ${params.codigo} `;
 	}
 	if (params.descricao != null && params.descricao.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `grupo.descricao = '${params.descricao}' `;
+			 where +=  sql`grupo.descricao = '${params.descricao}' `;
 		} else 
 		{
-			where += `grupo.descricao like '%${params.descricao.trim()}%' `;
+			where += sql`grupo.descricao like '%${params.descricao.trim()}%' `;
 		}
 	}
     if (params.hierarquia != null && params.hierarquia !== 0){
 		if ( params.hierarquia < 90) {
 		if (where != "") where += " and ";
-		    where +=  `( grupo.codigo >= ${params.hierarquia} and grupo.codigo < 90) `;
+		    where +=  sql`( grupo.codigo >= ${params.hierarquia} and grupo.codigo < 90) `;
 		}
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM gruposusuarios grupo      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   grupo.id_empresa as  id_empresa  
 			,  grupo.codigo as  codigo  
 			,  grupo.descricao as  descricao  
 			,  grupo.user_insert as  user_insert  
 			,  grupo.user_update as  user_update     
 			FROM gruposusuarios grupo      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			console.log("strSql",strSql);
 			return  db.manyOrNone(strSql);
 		}	}  else {
@@ -92,7 +93,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertGrupousuario = function(grupousuario){
-	strSql = `insert into gruposusuarios (
+	strSql = sql`insert into gruposusuarios (
 		     id_empresa 
 		 ,   descricao 
 		 ,   user_insert 
@@ -109,7 +110,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateGrupousuario = function(grupousuario){
-	strSql = `update   gruposusuarios set  
+	strSql = sql`update   gruposusuarios set  
 		     descricao = '${grupousuario.descricao}' 
  		 ,   user_insert = ${grupousuario.user_insert} 
  		 ,   user_update = ${grupousuario.user_update} 
@@ -118,7 +119,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteGrupousuario = function(id_empresa,codigo){
-	strSql = `delete from gruposusuarios 
+	strSql = sql`delete from gruposusuarios 
 		 where id_empresa = ${id_empresa} and  codigo = ${codigo}  `;
  	return  db.oneOrNone(strSql);
 }

@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA usuarios_eventos */
 const db = require('../infra/database');
 
@@ -17,7 +18,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getUsuario_Evento = function(id_empresa,id_evento,cnpj_cpf){
-	strSql = ` select   
+	strSql = sql` select   
 			   usuario_evento.id_empresa as  id_empresa  
 			,  usuario_evento.id_evento as  id_evento  
 			,  usuario_evento.cnpj_cpf as  cnpj_cpf  
@@ -47,55 +48,55 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `usuario_evento.id_empresa = ${params.id_empresa} `;
+		where += sql`usuario_evento.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id_evento != null && params.id_evento !== 0){
 		if (where != "") where += " and "; 
-		where += `usuario_evento.id_evento = ${params.id_evento} `;
+		where += sql`usuario_evento.id_evento = ${params.id_evento} `;
 	}
 	if (params.cnpj_cpf != null && params.cnpj_cpf.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `usuario_evento.cnpj_cpf = '${params.cnpj_cpf}' `;
+			 where +=  sql`usuario_evento.cnpj_cpf = '${params.cnpj_cpf}' `;
 		} else 
 		{
-			where += `usuario_evento.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
+			where += sql`usuario_evento.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
 		}
 	}
 	if (params.razao != null && params.razao.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `usuario_evento.razao = '${params.razao}' `;
+			 where +=  sql`usuario_evento.razao = '${params.razao}' `;
 		} else 
 		{
-			where += `usuario_evento.razao like '%${params.razao.trim()}%' `;
+			where += sql`usuario_evento.razao like '%${params.razao.trim()}%' `;
 		}
 	}
 	if (params.id_usuario != null && params.id_usuario !== 0){
 		if (where != "") where += " and "; 
-		where += `usuario_evento.id_usuario = ${params.id_usuario} `;
+		where += sql`usuario_evento.id_usuario = ${params.id_usuario} `;
 	}
 	if (params.ativo != null && params.ativo.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `usuario_evento.ativo = '${params.ativo}' `;
+			 where +=  sql`usuario_evento.ativo = '${params.ativo}' `;
 		} else 
 		{
-			where += `usuario_evento.ativo like '%${params.ativo.trim()}%' `;
+			where += sql`usuario_evento.ativo like '%${params.ativo.trim()}%' `;
 		}
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM usuarios_eventos usuario_evento   
 				inner join usuarios usuario on usuario_evento.id_empresa = usuario.id_empresa and usuario_evento.cnpj_cpf = usuario.cnpj_cpf 
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   usuario_evento.id_empresa as  id_empresa  
 			,  usuario_evento.id_evento as  id_evento  
 			,  usuario_evento.cnpj_cpf as  cnpj_cpf  
@@ -109,7 +110,7 @@ if (params) {
 			,  usuario.cnpj_cpf as  usuario_cnpj_cpf     
 			FROM usuarios_eventos usuario_evento   
 				 inner join usuarios usuario on usuario_evento.id_empresa = usuario.id_empresa and usuario_evento.cnpj_cpf = usuario.cnpj_cpf   
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -131,7 +132,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertUsuario_Evento = function(usuario_evento){
-	strSql = `insert into usuarios_eventos (
+	strSql = sql`insert into usuarios_eventos (
 		     id_empresa 
 		 ,   id_evento 
 		 ,   cnpj_cpf 
@@ -158,7 +159,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateUsuario_Evento = function(usuario_evento){
-	strSql = `update   usuarios_eventos set  
+	strSql = sql`update   usuarios_eventos set  
 		     razao = '${usuario_evento.razao}' 
  		 ,   id_usuario = ${usuario_evento.id_usuario} 
  		 ,   link = '${usuario_evento.link}' 
@@ -170,7 +171,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteUsuario_Evento = function(id_empresa,id_evento,cnpj_cpf){
-	strSql = `delete from usuarios_eventos 
+	strSql = sql`delete from usuarios_eventos 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  cnpj_cpf = '${cnpj_cpf}'  `;
  	return  db.oneOrNone(strSql);
 }

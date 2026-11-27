@@ -5,6 +5,8 @@ const router = express.Router();
 const { autenticarToken} = require('../middleware/autenticartoken');
 const categoriacontadoresSrv = require('../service/categoriacontadoresService');
 router.use(autenticarToken); 
+const { exigirGrupoNaEscrita } = require("../middleware/autorizacao");
+router.use(exigirGrupoNaEscrita(1, 3, 99)); // perfil conferido no servidor (403)
 /* ROTA GETONE categoriacontadores */
 router.get("/:id_empresa/:id_evento/:id_categoria",async function(req, res) {try 
 	{

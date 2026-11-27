@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA links */
 const db = require('../infra/database');
 
@@ -19,7 +20,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getLink = function(id_empresa,id_evento,id_inscrito){
-	strSql = ` select   
+	strSql = sql` select   
 			   link.id_empresa as  id_empresa  
 			,  link.id_evento as  id_evento  
 			,  link.id_inscrito as  id_inscrito  
@@ -49,27 +50,27 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `link.id_empresa = ${params.id_empresa} `;
+		where += sql`link.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id_evento != null && params.id_evento !== 0){
 		if (where != "") where += " and "; 
-		where += `link.id_evento = ${params.id_evento} `;
+		where += sql`link.id_evento = ${params.id_evento} `;
 	}
 	if (params.id_inscrito != null && params.id_inscrito !== 0){
 		if (where != "") where += " and "; 
-		where += `link.id_inscrito = ${params.id_inscrito} `;
+		where += sql`link.id_inscrito = ${params.id_inscrito} `;
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM links link      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   link.id_empresa as  id_empresa  
 			,  link.id_evento as  id_evento  
 			,  link.id_inscrito as  id_inscrito  
@@ -82,7 +83,7 @@ if (params) {
 			,  link.user_insert as  user_insert  
 			,  link.user_update as  user_update     
 			FROM links link      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -103,7 +104,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertLink = function(link){
-	strSql = `insert into links (
+	strSql = sql`insert into links (
 		     id_empresa 
 		 ,   id_evento 
 		 ,   id_inscrito 
@@ -134,7 +135,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateLink = function(link){
-	strSql = `update   links set  
+	strSql = sql`update   links set  
 		     id_resp = ${link.id_resp} 
  		 ,   hora_inicial = '${link.hora_inicial.replace('GMT-0300', '').replace('T', ' ').replace('Z', '')}' 
  		 ,   hora_final = '${link.hora_final.replace('GMT-0300', '').replace('T', ' ').replace('Z', '')}' 
@@ -148,7 +149,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteLink = function(id_empresa,id_evento,id_inscrito){
-	strSql = `delete from links 
+	strSql = sql`delete from links 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  id_inscrito = ${id_inscrito}  `;
  	return  db.oneOrNone(strSql);
 }

@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA detPlanilhas */
 const db = require('../infra/database');
 const shared = require("../util/shared.js");
@@ -25,7 +26,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getDetplanilha = function(id_empresa,id_evento,id_cabec,nro_peito){
-	strSql = ` select   
+	strSql = sql` select   
 			   det.id_empresa as  id_empresa  
 			,  det.id_evento as  id_evento  
 			,  det.id_cabec as  id_cabec  
@@ -67,60 +68,60 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `det.id_empresa = ${params.id_empresa} `;
+		where += sql`det.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id_evento != null && params.id_evento !== 0){
 		if (where != "") where += " and "; 
-		where += `det.id_evento = ${params.id_evento} `;
+		where += sql`det.id_evento = ${params.id_evento} `;
 	}
 	if (params.id_cabec != null && params.id_cabec !== 0){
 		if (where != "") where += " and "; 
-		where += `det.id_cabec = ${params.id_cabec} `;
+		where += sql`det.id_cabec = ${params.id_cabec} `;
 	}
 	if (params.nro_peito != null && params.nro_peito !== -1){
 		if (where != "") where += " and "; 
-		where += `det.nro_peito = ${params.nro_peito} `;
+		where += sql`det.nro_peito = ${params.nro_peito} `;
 	}
 	if (params.cnpj_cpf != null && params.cnpj_cpf.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `det.cnpj_cpf = '${params.cnpj_cpf}' `;
+			 where +=  sql`det.cnpj_cpf = '${params.cnpj_cpf}' `;
 		} else 
 		{
-			where += `det.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
+			where += sql`det.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
 		}
 	}
 	if (params.inscricao != null && params.inscricao !== -1){
 		if (where != "") where += " and "; 
-		where += `det.inscricao = ${params.inscricao} `;
+		where += sql`det.inscricao = ${params.inscricao} `;
 	}
 	if (params.nome != null && params.nome.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `unaccent(det.nome) = '${shared.semAcento(params.nome.trim())}' `
+			 where +=  sql`unaccent(det.nome) = '${shared.semAcento(params.nome.trim())}' `
 		} else 
 		{
-			where += `unaccent(det.nome) like '%${shared.semAcento(params.nome.trim())}%' `;
+			where += sql`unaccent(det.nome) like '%${shared.semAcento(params.nome.trim())}%' `;
 		}
 	}
 	// status e char(1); aceita '' / -1 (sem filtro) e valor numerico ou texto ('0','1','2','9')
 	const filtroStatus = params.status == null ? '' : String(params.status).trim();
 	if (filtroStatus !== '' && filtroStatus !== '-1'){
 		if (where != "") where += " and "; 
-		where += `det.status = '${filtroStatus.replace(/'/g, "''")}' `;
+		where += sql`det.status = '${filtroStatus.replace(/'/g, "''")}' `;
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM detPlanilhas det   
 				 inner join eventos evento on evento.id_empresa = det.id_empresa and evento.id = det.id_evento   
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   det.id_empresa as  id_empresa  
 			,  det.id_evento as  id_evento  
 			,  det.id_cabec as  id_cabec  
@@ -142,7 +143,7 @@ if (params) {
 			FROM detPlanilhas det   
 				 inner join eventos evento on evento.id_empresa = det.id_empresa and evento.id = det.id_evento   
 				 left  join categorias cat on cat.id_empresa = det.id_empresa and cat.id = id_categoria
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			console.log("getDetplanilhas->",strSql);
 			return  db.manyOrNone(strSql);
 		}	}  else {
@@ -171,7 +172,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertDetplanilha = function(detPlanilha){
-	strSql = `insert into detPlanilhas (
+	strSql = sql`insert into detPlanilhas (
 		     id_empresa 
 		 ,   id_evento 
 		 ,   id_cabec 
@@ -212,7 +213,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateDetplanilha = function(detPlanilha){
-	strSql = `update   detPlanilhas set  
+	strSql = sql`update   detPlanilhas set  
 		     cnpj_cpf = '${detPlanilha.cnpj_cpf}' 
  		 ,   nome = '${detPlanilha.nome}' 
  		 ,   estrangeiro = '${detPlanilha.estrangeiro}' 
@@ -231,7 +232,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteDetplanilha = function(id_empresa,id_evento,id_cabec,nro_peito){
-	strSql = `delete from detPlanilhas 
+	strSql = sql`delete from detPlanilhas 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  id_cabec = ${id_cabec} and  nro_peito = ${nro_peito}  `;
  	return  db.oneOrNone(strSql);
 }

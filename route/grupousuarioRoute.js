@@ -6,6 +6,8 @@ const { autenticarToken } = require("../middleware/autenticartoken");
 const grupousuarioSrv = require("../service/grupousuarioService");
 
 router.use(autenticarToken);
+const { exigirGrupoNaEscrita } = require("../middleware/autorizacao");
+router.use(exigirGrupoNaEscrita(99)); // perfil conferido no servidor (403)
 
 /* ROTA GETONE grupousuario */
 router.get("/:id_empresa/:codigo", async function (req, res) {

@@ -6,19 +6,14 @@ const tokenService = require("../service/tokenService");
 
 exports.autenticarToken = async function (req, res, next) {
   const authHeader = req.headers["authorization"];
-  console.log("Cabeçalho de autorização:", authHeader, req.headers);
-  console.log("authorization:", req.headers.authorization);
   const token = authHeader && authHeader.split(" ")[1];
 
-  console.log("Token recebido:", token);
 
   if (!token) return res.status(401).json({ mensagem: "Token ausente" });
 
-  console.log(`token: ${token} `);
 
   tokenDB = await tokenService.getTokenOnly(1, token);
 
-  console.log(`tokenDB: ${tokenDB} `);
 
   if (tokenDB == null)
     return res.status(401).json({ mensagem: "Credenciais Inválidas! DB" });

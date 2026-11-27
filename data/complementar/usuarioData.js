@@ -31,7 +31,6 @@ exports.getUsuarioByCpf = function (id_empresa,cnpj_cpf) {
 			,  gru.descricao as  grupo_descricao    
  			FROM usuarios usu 	  
 				 inner join gruposusuarios gru on gru.id_empresa = usu.id_empresa and gru.codigo = usu.grupo   
-			 where usu.id_empresa = ${id_empresa} and  usu.cnpj_cpf = '${cnpj_cpf}' limit 1 `;
-			 console.log("getUsuario", strSql);
-  return db.oneOrNone(strSql);
+			 where usu.id_empresa = $1 and  usu.cnpj_cpf = $2 limit 1 `;
+  return db.oneOrNone(strSql, [id_empresa, String(cnpj_cpf)]);
 };

@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA participantesv2 */
 const db = require("../infra/database");
 const shared = require("../util/shared.js");
@@ -22,7 +23,7 @@ exports.getCampos = function(Participantev2) {
 };
 /* CRUD GET */
 exports.getParticipantev2 = function(id_empresa, id_evento, id) {
-    strSql = ` select   
+    strSql = sql` select   
 			   participante.id_empresa as  id_empresa  
 			,  participante.id_evento as  id_evento  
 			,  participante.id as  id  
@@ -37,6 +38,7 @@ exports.getParticipantev2 = function(id_empresa, id_evento, id) {
 			,  participante.origem as  origem  
 			,  participante.user_insert as  user_insert  
 			,  participante.user_update as  user_update  
+			,  participante.posicao as  posicao  
 			,  evento.descricao as  evento_descricao  
 			,  evento.status as  evento_status  
 			,  categoria.descricao as  categoria_descricao    
@@ -84,19 +86,19 @@ exports.getParticipantesv2 = function(params) {
 
         if (params.id_empresa != null && params.id_empresa !== 0) {
             if (where != "") where += " and ";
-            where += `participante.id_empresa = ${params.id_empresa} `;
+            where += sql`participante.id_empresa = ${params.id_empresa} `;
         }
         if (params.id_evento != null && params.id_evento !== 0) {
             if (where != "") where += " and ";
-            where += `participante.id_evento = ${params.id_evento} `;
+            where += sql`participante.id_evento = ${params.id_evento} `;
         }
         if (params.id != null && params.id !== 0) {
             if (where != "") where += " and ";
-            where += `participante.id = ${params.id} `;
+            where += sql`participante.id = ${params.id} `;
         }
         if (params.id_entrega != null && params.id_entrega !== 0) {
             if (where != "") where += " and ";
-            where += `participante.id_entrega = ${params.id_entrega} `;
+            where += sql`participante.id_entrega = ${params.id_entrega} `;
         }
         if (params.kit != null && params.kit !== false) {
             if (where != "") where += " and ";
@@ -104,62 +106,62 @@ exports.getParticipantesv2 = function(params) {
         }
         if (params.inscricao != null && params.inscricao !== -1) {
             if (where != "") where += " and ";
-            where += `participante.inscricao = ${params.inscricao} `;
+            where += sql`participante.inscricao = ${params.inscricao} `;
         }
         if (params.nro_peito != null && params.nro_peito !== -1) {
             if (where != "") where += " and ";
-            where += `participante.nro_peito = ${params.nro_peito} `;
+            where += sql`participante.nro_peito = ${params.nro_peito} `;
         }
         if (params.id_categoria != null && params.id_categoria !== 0) {
             if (where != "") where += " and ";
-            where += `participante.id_categoria = ${params.id_categoria} `;
+            where += sql`participante.id_categoria = ${params.id_categoria} `;
         }
         if (params.nome != null && params.nome.trim() !== "") {
             if (where != "") where += " and ";
             if (params.sharp) {
-                where += `unaccent(participante.nome) = '${shared.semAcentoparams.nome}' `;
+                where += sql`unaccent(participante.nome) = '${shared.semAcentoparams.nome}' `;
             } else {
-                where += `unaccent(participante.nome) like '%${shared.semAcento(params.nome.trim())}%' `;
+                where += sql`unaccent(participante.nome) like '%${shared.semAcento(params.nome.trim())}%' `;
             }
         }
         if (params.cnpj_cpf != null && params.cnpj_cpf.trim() !== "") {
             if (where != "") where += " and ";
             if (params.sharp) {
-                where += `participante.cnpj_cpf = '${params.cnpj_cpf}' `;
+                where += sql`participante.cnpj_cpf = '${params.cnpj_cpf}' `;
             } else {
-                where += `participante.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
+                where += sql`participante.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
             }
         }
         if (params.evento_descricao != null && params.evento_descricao.trim() !== "") {
             if (where != "") where += " and ";
             if (params.sharp) {
-                where += `participante.evento_descricao = '${params.evento_descricao}' `;
+                where += sql`participante.evento_descricao = '${params.evento_descricao}' `;
             } else {
-                where += `participante.evento_descricao like '%${params.evento_descricao.trim()}%' `;
+                where += sql`participante.evento_descricao like '%${params.evento_descricao.trim()}%' `;
             }
         }
         if (params.categoria_descricao != null && params.categoria_descricao.trim() !== "") {
             if (where != "") where += " and ";
             if (params.sharp) {
-                where += `participante.categoria_descricao = '${params.categoria_descricao}' `;
+                where += sql`participante.categoria_descricao = '${params.categoria_descricao}' `;
             } else {
-                where += `participante.categoria_descricao like '%${params.categoria_descricao.trim()}%' `;
+                where += sql`participante.categoria_descricao like '%${params.categoria_descricao.trim()}%' `;
             }
         }
         if (where != "") where = " where " + where;
         if (params.pagina != null && params.pagina != 0) {
-            paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+            paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
         }
         if (params.contador == "S") {
-            sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+            sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM participantesv2 participante   
 				 inner join eventos evento on evento.id_empresa = participante.id_empresa and evento.id = participante.id_evento
 				 inner join categorias categoria on categoria.id_empresa = participante.id_empresa and categoria.id = participante.id_categoria  
          left join entregasv2 entrega on entrega.id_empresa = participante.id_empresa and entrega.id_evento = participante.id_evento and entrega.id = participante.id_entrega 
-				  ${where} `;
+				  ${raw(where)} `;
             return db.one(sqlStr);
         } else {
-            strSql = `select   
+            strSql = sql`select   
 			   participante.id_empresa as  id_empresa  
 			,  participante.id_evento as  id_evento  
 			,  participante.id as  id  
@@ -174,6 +176,7 @@ exports.getParticipantesv2 = function(params) {
 			,  participante.origem as  origem  
 			,  participante.user_insert as  user_insert  
 			,  participante.user_update as  user_update  
+			,  participante.posicao as  posicao  
 			,  evento.descricao as  evento_descricao  
 			,  evento.status as  evento_status  
 			,  categoria.descricao as  categoria_descricao   
@@ -185,7 +188,7 @@ exports.getParticipantesv2 = function(params) {
 				 inner join eventos evento on evento.id_empresa = participante.id_empresa and evento.id = participante.id_evento
 				 inner join categorias categoria on categoria.id_empresa = participante.id_empresa and categoria.id = participante.id_categoria   
          left join entregasv2 entrega on entrega.id_empresa = participante.id_empresa and entrega.id_evento = participante.id_evento and entrega.id = participante.id_entrega
-			${where} 	${orderby} ${paginacao} `;
+			${raw(where)} 	${raw(orderby)} ${raw(paginacao)} `;
             console.log("getParticipantesv2", strSql);
             return db.manyOrNone(strSql);
         }
@@ -204,6 +207,7 @@ exports.getParticipantesv2 = function(params) {
 			,  participante.origem as  origem  
 			,  participante.user_insert as  user_insert  
 			,  participante.user_update as  user_update  
+			,  participante.posicao as  posicao  
 			,  evento.descricao as  evento_descricao  
 			,  evento.status as  evento_status  
 			,  categoria.descricao as  categoria_descricao    
@@ -216,7 +220,7 @@ exports.getParticipantesv2 = function(params) {
 /* CRUD - INSERT */
 exports.insertParticipantev2 = function(participantev2) {
     console.log("objeto para inlcuir", participantev2);
-    strSql = `insert into participantesv2 (
+    strSql = sql`insert into participantesv2 (
 		     id_empresa 
 		 ,   id_evento 
      ,   id_entrega
@@ -252,7 +256,7 @@ exports.insertParticipantev2 = function(participantev2) {
 };
 /* CRUD - UPDATE */
 exports.updateParticipantev2 = function(participantev2) {
-    strSql = `update   participantesv2 set  
+    strSql = sql`update   participantesv2 set  
 		     inscricao = ${participantev2.inscricao} 
  		 ,   nro_peito = ${participantev2.nro_peito} 
  		 ,   id_categoria = ${participantev2.id_categoria} 
@@ -269,7 +273,7 @@ exports.updateParticipantev2 = function(participantev2) {
 };
 /* CRUD - DELETE */
 exports.deleteParticipantev2 = function(id_empresa, id_evento, id) {
-    strSql = `delete from participantesv2 
+    strSql = sql`delete from participantesv2 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  id = ${id}  `;
     return db.oneOrNone(strSql);
 };

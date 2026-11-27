@@ -11,6 +11,8 @@ const { autenticarToken } = require("../middleware/autenticartoken");
 const { ErroImportacao } = importacaoSrv;
 
 router.use(autenticarToken);
+const { exigirGrupo } = require("../middleware/autorizacao");
+router.use(exigirGrupo(1, 3, 99)); // perfil conferido no servidor (403)
 
 /*
   Erros de negocio NAO usam 401: o front trata 401 como "sessao expirada" e manda o usuario para o login.

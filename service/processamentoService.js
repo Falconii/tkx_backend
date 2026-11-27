@@ -8,7 +8,7 @@
       relatorio comeca em instantes em vez de esperar o proximo intervalo.
     - Um ciclo nunca sobrepoe outro. As tarefas sao processadas uma de cada vez.
     - Ao iniciar, devolve para a fila o que ficou "processando" por queda do servidor.
-    - Apaga as planilhas concluidas ha mais de DIAS_RETENCAO dias.
+    - A exclusao de tarefas e planilhas antigas e feita por service/limpezaTarefasService.js (diaria, 07:00).
 
   Como cada tarefa vira um relatorio:  sigla -> excel/relatorios.js (consulta + colunas).
 */
@@ -19,8 +19,6 @@ const relatorios = require("../excel/relatorios");
 const { gerarExcelGenerico } = require("../excel/excelgenerator");
 
 const LOTE = 5; // tarefas reservadas por vez
-const DIAS_RETENCAO = 7; // dias que a planilha fica disponivel para download
-const LIMPEZA_A_CADA_MS = 6 * 60 * 60 * 1000;
 
 const PASTA = process.env.RELATORIOS_DIR || path.join(__dirname, "..", "rel_excel");
 
@@ -106,20 +104,6 @@ function solicitarCiclo() {
   if (!rodando) setImmediate(ciclo);
 }
 
-/* ---------- limpeza de planilhas antigas ---------- */
-async function limparExpiradas() {
-  try {
-    const antigas = await tarefaData.concluidasAntigas(DIAS_RETENCAO);
-    for (const t of antigas) {
-      await fs.promises.rm(caminhoArquivo(t.name_file), { force: true });
-      await tarefaData.marcarExpirada(t.id);
-    }
-    if (antigas.length) console.log(`Planilhas expiradas removidas: ${antigas.length}`);
-  } catch (err) {
-    console.error("Erro ao limpar planilhas expiradas:", err);
-  }
-}
-
 /* ---------- inicio ---------- */
 let timer = null;
 
@@ -142,8 +126,6 @@ async function startProcessamentoTarefas(intervaloSegundos = 20) {
 
   agendar();
   ciclo();
-  limparExpiradas();
-  setInterval(limparExpiradas, LIMPEZA_A_CADA_MS).unref();
 
   console.log(`Processamento de tarefas ativo (a cada ${intervaloSegundos}s).`);
 }
@@ -158,7 +140,6 @@ module.exports = {
   stopProcessamentoTarefas,
   solicitarCiclo,
   ciclo,
-  limparExpiradas,
   caminhoArquivo,
   STATUS,
 };

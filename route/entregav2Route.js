@@ -4,7 +4,20 @@ const express = require('express');
 const router = express.Router(); 
 const { autenticarToken} = require('../middleware/autenticartoken');
 const entregav2Srv = require('../service/entregav2Service');
-router.use(autenticarToken); 
+router.use(autenticarToken);
+// gravar/excluir entrega por esta rota segue a MESMA regra da Entrega de Kits: evento Ativo e operador vinculado (409)
+router.use(async function (req, res, next) {
+  try {
+    if (!(req.method === "PUT" || req.method === "DELETE" || (req.method === "POST" && req.path === "/"))) return next();
+    const partes = req.path.split("/").filter(Boolean); // DELETE /:id_empresa/:id_evento/:id
+    const id_evento = Number(req.method === "DELETE" ? partes[1] : req.body && req.body.id_evento);
+    const bloqueio = await require("../util/entregaAcesso").motivoBloqueioEntrega(req.id_empresa, req.id_usuario, id_evento);
+    if (bloqueio) return res.status(409).json({ erro: "Regra de negócio", tabela: "ENTREGAV2", message: bloqueio });
+    next();
+  } catch (err) {
+    res.status(500).json({ erro: "BAK-END", tabela: "Entregav2", message: err.message });
+  }
+});
 /* ROTA GETONE entregav2 */
 router.get("/:id_empresa/:id_evento/:id",async function(req, res) {try 
 	{

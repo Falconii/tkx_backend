@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA eventos */
 const db = require("../infra/database");
 const shared = require("../util/shared");
@@ -28,7 +29,7 @@ exports.getCampos = function (Evento) {
 };
 /* CRUD GET */
 exports.getEvento = function (id_empresa, id) {
-  strSql = ` select   
+  strSql = sql` select   
 			   evento.id_empresa as  id_empresa  
 			,  evento.id as  id  
 			,  evento.descricao as  descricao  
@@ -73,44 +74,44 @@ exports.getEventos = function (params) {
     if (orderby != "") orderby = " order by " + orderby;
     if (params.id_empresa != null && params.id_empresa !== 0) {
       if (where != "") where += " and ";
-      where += `evento.id_empresa = ${params.id_empresa} `;
+      where += sql`evento.id_empresa = ${params.id_empresa} `;
     }
     if (params.id != null && params.id !== 0) {
       if (where != "") where += " and ";
-      where += `evento.id = ${params.id} `;
+      where += sql`evento.id = ${params.id} `;
     }
     if (params.descricao != null && params.descricao.trim() !== "") {
       if (where != "") where += " and ";
       if (params.sharp) {
-        where += `evento.descricao = '${params.descricao}' `;
+        where += sql`evento.descricao = '${params.descricao}' `;
       } else {
-        where += `evento.descricao like '%${params.descricao.trim()}%' `;
+        where += sql`evento.descricao like '%${params.descricao.trim()}%' `;
       }
     }
     if (params.id_responsavel != null && params.id_responsavel !== 0) {
       if (where != "") where += " and ";
-      where += `evento.id_responsavel = ${params.id_responsavel} `;
+      where += sql`evento.id_responsavel = ${params.id_responsavel} `;
     }
     if (params.status != null && params.status.trim() !== "") {
       if (where != "") where += " and ";
       if (params.sharp) {
-        where += `evento.status = '${params.status}' `;
+        where += sql`evento.status = '${params.status}' `;
       } else {
-        where += `evento.status like '%${params.status.trim()}%' `;
+        where += sql`evento.status like '%${params.status.trim()}%' `;
       }
     }
     if (where != "") where = " where " + where;
     if (params.pagina != null && params.pagina != 0) {
-      paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+      paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
     }
     if (params.contador == "S") {
-      sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+      sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM eventos evento   
 				 inner join usuarios usuario on evento.id_empresa = usuario.id_empresa and evento.id_responsavel = usuario.id   
-				  ${where} `;
+				  ${raw(where)} `;
       return db.one(sqlStr);
     } else {
-      strSql = `select   
+      strSql = sql`select   
 			   evento.id_empresa as  id_empresa  
 			,  evento.id as  id  
 			,  evento.descricao as  descricao  
@@ -133,7 +134,7 @@ exports.getEventos = function (params) {
 			,  usuario.razao as  usuario_razao     
 			FROM eventos evento   
 				 inner join usuarios usuario on evento.id_empresa = usuario.id_empresa and evento.id_responsavel = usuario.id   
-			${where} 			${orderby} ${paginacao} `;
+			${raw(where)} 			${raw(orderby)} ${raw(paginacao)} `;
 
       console.log("consulta eventos", strSql);
 
@@ -168,7 +169,7 @@ exports.getEventos = function (params) {
 };
 /* CRUD - INSERT */
 exports.insertEvento = function (evento) {
-  strSql = `insert into eventos (
+  strSql = sql`insert into eventos (
 		     id_empresa 
 		 ,   descricao 
 		 ,   id_responsavel 
@@ -213,7 +214,7 @@ exports.insertEvento = function (evento) {
 };
 /* CRUD - UPDATE */
 exports.updateEvento = function (evento) {
-  strSql = `update   eventos set  
+  strSql = sql`update   eventos set  
 		     descricao = '${evento.descricao}' 
  		 ,   id_responsavel = ${evento.id_responsavel} 
  		 ,   rua = '${evento.rua}' 
@@ -234,7 +235,7 @@ exports.updateEvento = function (evento) {
 };
 /* CRUD - DELETE */
 exports.deleteEvento = function (id_empresa, id) {
-  strSql = `delete from eventos 
+  strSql = sql`delete from eventos 
 		 where id_empresa = ${id_empresa} and  id = ${id}  `;
   return db.oneOrNone(strSql);
 };

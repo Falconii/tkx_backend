@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA entregasv2 */
 const db = require('../infra/database');
 
@@ -20,7 +21,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getEntregav2 = function(id_empresa,id_evento,id){
-	strSql = ` select   
+	strSql = sql` select   
 			   entregav2.id_empresa as  id_empresa  
 			,  entregav2.id_evento as  id_evento  
 			,  entregav2.id as  id  
@@ -51,39 +52,39 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `entregav2.id_empresa = ${params.id_empresa} `;
+		where += sql`entregav2.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id_evento != null && params.id_evento !== 0){
 		if (where != "") where += " and "; 
-		where += `entregav2.id_evento = ${params.id_evento} `;
+		where += sql`entregav2.id_evento = ${params.id_evento} `;
 	}
 	if (params.id != null && params.id !== 0){
 		if (where != "") where += " and "; 
-		where += `entregav2.id = ${params.id} `;
+		where += sql`entregav2.id = ${params.id} `;
 	}
 	if (params.id_recepcao != null && params.id_recepcao !== 0){
 		if (where != "") where += " and "; 
-		where += `entregav2.id_recepcao = ${params.id_recepcao} `;
+		where += sql`entregav2.id_recepcao = ${params.id_recepcao} `;
 	}
 	if (params.id_entrega != null && params.id_entrega !== 0){
 		if (where != "") where += " and "; 
-		where += `entregav2.id_entrega = ${params.id_entrega} `;
+		where += sql`entregav2.id_entrega = ${params.id_entrega} `;
 	}
 	if (params.id_kit != null && params.id_kit !== 0){
 		if (where != "") where += " and "; 
-		where += `entregav2.id_kit = ${params.id_kit} `;
+		where += sql`entregav2.id_kit = ${params.id_kit} `;
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM entregasv2 entregav2      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   entregav2.id_empresa as  id_empresa  
 			,  entregav2.id_evento as  id_evento  
 			,  entregav2.id as  id  
@@ -97,7 +98,7 @@ if (params) {
 			,  entregav2.user_insert as  user_insert  
 			,  entregav2.user_update as  user_update     
 			FROM entregasv2 entregav2      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -119,7 +120,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertEntregav2 = function(entregav2){
-	strSql = `insert into entregasv2 (
+	strSql = sql`insert into entregasv2 (
 		     id_empresa 
 		 ,   id_evento 
 		 ,   rg_retirada 
@@ -150,7 +151,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateEntregav2 = function(entregav2){
-	strSql = `update   entregasv2 set  
+	strSql = sql`update   entregasv2 set  
 		     rg_retirada = '${entregav2.rg_retirada}' 
  		 ,   nome_retirada = '${entregav2.nome_retirada}' 
  		 ,   tam_camisa = '${entregav2.tam_camisa}' 
@@ -165,7 +166,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteEntregav2 = function(id_empresa,id_evento,id){
-	strSql = `delete from entregasv2 
+	strSql = sql`delete from entregasv2 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  id = ${id}  `;
  	return  db.oneOrNone(strSql);
 }

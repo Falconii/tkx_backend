@@ -8,6 +8,7 @@
     GET  /api/tarefa/:id             status de uma tarefa (usado no polling da tela)
     GET  /api/tarefa/:id/download    baixa a planilha   (so se concluida)
     POST /api/tarefa/:id/email       envia a planilha por e-mail (so se concluida)
+    DELETE /api/tarefa/:id           exclui a tarefa e o arquivo dela (nao se estiver processando)
 
   id_empresa e id_usuario vem SEMPRE do token (req.id_empresa / req.id_usuario).
   Uma tarefa so e visivel para o usuario que a criou.
@@ -252,6 +253,32 @@ router.post("/:id/email", async function (req, res) {
       return response.error(res, resultado.message, 502);
     }
     return response.success(res, resultado.message, { destinatario: usuario.email });
+  } catch (err) {
+    return erroInterno(res, err);
+  }
+});
+
+/* ---------- exclusao: registro + arquivo ---------- */
+router.delete("/:id", async function (req, res) {
+  try {
+    const id = lerId(req);
+    if (!id) return response.error(res, "Id inválido", 400);
+
+    const tarefa = await tarefaData.buscarDoUsuario(req.id_empresa, req.id_usuario, id);
+    if (!tarefa) return response.notFound(res, "Tarefa", { id });
+
+    if (tarefa.status === STATUS.PROCESSANDO) {
+      return response.error(res, "A tarefa está em processamento. Aguarde a conclusão para excluir.", 409);
+    }
+
+    // arquivo primeiro: se nao der para apagar, o registro fica e o usuario pode tentar de novo
+    await fs.promises.rm(processamento.caminhoArquivo(tarefa.name_file), { force: true });
+
+    const apagadas = await tarefaData.excluirDoUsuario(req.id_empresa, req.id_usuario, id);
+    if (!apagadas) {
+      return response.error(res, "A tarefa começou a ser processada. Aguarde a conclusão para excluir.", 409);
+    }
+    return response.success(res, "Tarefa excluída com sucesso!", { id });
   } catch (err) {
     return erroInterno(res, err);
   }

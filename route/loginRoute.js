@@ -8,6 +8,9 @@ const usuarioComplementarService = require("../service/complementar/usuarioServi
 const tokenService = require("../service/tokenService");
 const funcoes = require("../email/funcoes");
 const shared = require("../util/shared.js");
+const { autenticarToken } = require("../middleware/autenticartoken");
+const { podeZerarSenha } = require("../util/regraZerarSenha");
+const { gerarSenhaTemporaria } = require("../util/senhaTemporaria");
 
 /* Login */
 router.post("/", async function(req, res) {
@@ -228,26 +231,30 @@ router.post("link/", async function(req, res) {
     }
 });
 
-router.post("/refreshpassword", async function (req, res) {
+/* ZERAR SENHA: exige login (token) e perfil; a empresa vem SEMPRE do token (nunca do corpo da requisicao).
+   Erros de regra usam 403 (nunca 401: o front desloga em 401). */
+router.post("/refreshpassword", autenticarToken, async function (req, res) {
   try {
     /*
                         {
-    
-                        "id_empresa" : 1,
                         "id_usuario": 16,
                         }
                         */
 
-    const { id_empresa, id_usuario } = req.body;
+    const id_empresa = req.id_empresa;
+    const id_usuario = Number(req.body.id_usuario);
 
-    const senhaNova = "mudarsenha";
+    const senhaNova = gerarSenhaTemporaria(); // aleatoria, uma por reset
 
-    user = await usuarioService.getUsuario(id_empresa, id_usuario);
+    const executor = await usuarioService.getUsuario(req.id_empresa, req.id_usuario);
+    const user = await usuarioService.getUsuario(id_empresa, id_usuario);
 
-    if (!user) {
-      return res
-        .status(403)
-        .send("Credenciais Inválidas - Usuário Não Encontrado!");
+    if (!executor || !user) {
+      return res.status(403).json({ erro: "Regra de negócio", message: "Usuário Não Encontrado!" });
+    }
+
+    if (!podeZerarSenha(executor, user)) {
+      return res.status(403).json({ erro: "Regra de negócio", message: "Você Não Tem Permissão Para Zerar A Senha Deste Usuário." });
     }
 
     const hashedPassword = await bcrypt.hash(senhaNova, 10);
@@ -262,8 +269,19 @@ router.post("/refreshpassword", async function (req, res) {
     if (registro == null) {
       res.status(409).json({ message: "Falha ao Atualizar Senha!" });
     } else {
-      await funcoes.preparaEmailNovaSenha(registro.id_empresa,registro.id);
-      res.status(200).json(registro);
+      const { senha, ...semSenha } = registro; // nunca devolver o hash
+      if (user.email) {
+        // vai SOMENTE por e-mail; a resposta nao traz a senha
+        try {
+          await funcoes.enviarEmailSenhaTemporaria(user, senhaNova);
+        } catch (e) {
+          return res.status(409).json({ erro: "Regra de negócio", message: "A senha foi zerada, mas o e-mail não pôde ser enviado. Zere a senha novamente." });
+        }
+        res.status(200).json({ ...semSenha, email_enviado: true });
+      } else {
+        // usuario sem e-mail (ex.: operador): a senha e exibida UMA vez a quem esta zerando (Master/ADM/TI)
+        res.status(200).json({ ...semSenha, email_enviado: false, senha_temporaria: senhaNova });
+      }
     }
   } catch (err) {
     if (err.name == "MyExceptionDB") {
@@ -295,52 +313,41 @@ router.post("/redefinepassword", async function (req, res) {
     const { id_empresa, id_usuario } = payload;
 
     if (!id_empresa || !id_usuario) {
-      return res
-        .status(400)
-        .json({ message: "Token inválido: dados incompletos" });
+      return res.status(400).json({ message: "Token inválido: dados incompletos" });
     }
 
-    // 3. Nova senha
-    const senhaNova = "mudarsenha";
-
-    // 4. Buscar usuário
+    // 3. Buscar usuario (precisa ter e-mail: e por la que a senha temporaria segue)
     const user = await usuarioService.getUsuario(id_empresa, id_usuario);
 
     if (!user) {
       return res.status(403).json({ message: "Usuário não encontrado" });
     }
+    if (!user.email) {
+      return res.status(409).json({ message: "Usuário sem e-mail cadastrado." });
+    }
 
-    // 5. Criptografar nova senha
+    // 4. Senha ALEATORIA (uma por usuario), gravada com hash e troca obrigatoria no proximo acesso
+    const senhaNova = gerarSenhaTemporaria();
     const hashedPassword = await bcrypt.hash(senhaNova, 10);
-
-    // 6. Atualizar senha
-    const registro = await usuarioService.updatesenhaUsuario(
-      id_empresa,
-      id_usuario,
-      hashedPassword,
-      "S",
-    );
+    const registro = await usuarioService.updatesenhaUsuario(id_empresa, id_usuario, hashedPassword, "S");
 
     if (!registro) {
       return res.status(409).json({ message: "Falha ao atualizar senha" });
     }
 
-    // 7. Sucesso
-    return res.status(200).json({
-      message: "Senha redefinida com sucesso",
-      usuario: registro,
-    });
+    // 5. A senha temporaria vai SOMENTE para o e-mail (quem abriu o link nao a ve na tela, nem na resposta)
+    try {
+      await funcoes.enviarEmailSenhaTemporaria(user, senhaNova);
+    } catch (e) {
+      return res.status(409).json({ message: "Não foi possível enviar o e-mail com a nova senha. Solicite o link novamente." });
+    }
+    return res.status(200).json({ message: "Senha redefinida. A nova senha foi enviada para o seu e-mail." });
   } catch (err) {
     console.log(err);
     if (err.name === "MyExceptionDB") {
       return res.status(409).json(err);
     }
-
-    return res.status(500).json({
-      erro: "BACK-END",
-      tabela: "Usuario",
-      message: err.message,
-    });
+    return res.status(500).json({ erro: "BACK-END", tabela: "Usuario", message: err.message });
   }
 });
 
@@ -356,8 +363,6 @@ router.post("/esqueceusenha", async function (req, res) {
     const { id_empresa, id_usuario } = req.body;
 
     console.log("params", id_empresa, id_usuario);
-
-    const senhaNova = "mudarsenha";
 
     user = await usuarioService.getUsuario(id_empresa, id_usuario);
 
@@ -392,8 +397,6 @@ router.post("/esqueceusenhacpf", async function (req, res) {
     const { id_empresa, cpf } = req.body;
 
     console.log("params", id_empresa, cpf);
-
-    const senhaNova = "mudarsenha";
 
     user = await usuarioComplementarService.getUsuarioByCpf(id_empresa, cpf);
 

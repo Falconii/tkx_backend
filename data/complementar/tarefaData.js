@@ -1,3 +1,4 @@
+const { sql, raw } = require("../../util/sqlSeguro");
 /*
   DATA complementar de tarefas (fila de relatorios)
 
@@ -18,10 +19,10 @@ const COLUNAS = `id_empresa, id, id_usuario, name_file, sigla, data_solicitacao,
 /* cria a tarefa pendente */
 exports.incluir = function ({ id_empresa, id_usuario, name_file, sigla, parametros }) {
   return db.one(
-    `INSERT INTO tarefas (id_empresa, id_usuario, name_file, sigla, data_solicitacao,
+    sql`INSERT INTO tarefas (id_empresa, id_usuario, name_file, sigla, data_solicitacao,
                           parametros, status, user_insert, user_update)
-     VALUES ($1, $2, $3, $4, ${AGORA}, $5, '0', $2, $2)
-     RETURNING ${COLUNAS}`,
+     VALUES ($1, $2, $3, $4, ${raw(AGORA)}, $5, '0', $2, $2)
+     RETURNING ${raw(COLUNAS)}`,
     [id_empresa, id_usuario, name_file, sigla, parametros],
   );
 };
@@ -29,7 +30,7 @@ exports.incluir = function ({ id_empresa, id_usuario, name_file, sigla, parametr
 /* tarefa do usuario (so devolve se for dele) */
 exports.buscarDoUsuario = function (id_empresa, id_usuario, id) {
   return db.oneOrNone(
-    `SELECT ${COLUNAS} FROM tarefas
+    sql`SELECT ${raw(COLUNAS)} FROM tarefas
       WHERE id = $1 AND id_empresa = $2 AND id_usuario = $3`,
     [id, id_empresa, id_usuario],
   );
@@ -38,7 +39,7 @@ exports.buscarDoUsuario = function (id_empresa, id_usuario, id) {
 /* tarefas do usuario, mais recentes primeiro */
 exports.listarDoUsuario = function (id_empresa, id_usuario, limite = 100) {
   return db.manyOrNone(
-    `SELECT ${COLUNAS} FROM tarefas
+    sql`SELECT ${raw(COLUNAS)} FROM tarefas
       WHERE id_empresa = $1 AND id_usuario = $2
       ORDER BY id DESC
       LIMIT $3`,
@@ -65,16 +66,16 @@ function filtroPesquisa(p) {
 /* p = { id_empresa, id_usuario, status, sigla, orderby, limite, deslocamento } (ja validados pela rota) */
 exports.pesquisarDoUsuario = function (p) {
   return db.manyOrNone(
-    `SELECT ${COLUNAS} FROM tarefas
-      WHERE ${filtroPesquisa(p)}
-      ORDER BY ${ORDENACAO[p.orderby] || ORDENACAO[""]}
+    sql`SELECT ${raw(COLUNAS)} FROM tarefas
+      WHERE ${raw(filtroPesquisa(p))}
+      ORDER BY ${raw(ORDENACAO[p.orderby] || ORDENACAO[""])}
       LIMIT $/limite/ OFFSET $/deslocamento/`,
     p,
   );
 };
 
 exports.contarDoUsuario = function (p) {
-  return db.one(`SELECT count(*)::int AS total FROM tarefas WHERE ${filtroPesquisa(p)}`, p);
+  return db.one(sql`SELECT count(*)::int AS total FROM tarefas WHERE ${raw(filtroPesquisa(p))}`, p);
 };
 
 /* JOB: reserva atomicamente as proximas pendentes (pendente -> processando) */
@@ -95,8 +96,8 @@ exports.reservarPendentes = function (limite) {
 /* JOB: encerra a tarefa. So altera se ainda estiver "processando". */
 exports.encerrar = function (id, status, mensagem = "") {
   return db.result(
-    `UPDATE tarefas
-        SET status = $2, mensagem = $3, data_conclusao = ${AGORA}
+    sql`UPDATE tarefas
+        SET status = $2, mensagem = $3, data_conclusao = ${raw(AGORA)}
       WHERE id = $1 AND status = '1'`,
     [id, status, String(mensagem).slice(0, 1000)],
     (r) => r.rowCount,
@@ -108,18 +109,26 @@ exports.recuperarTravadas = function () {
   return db.result(`UPDATE tarefas SET status = '0' WHERE status = '1'`, [], (r) => r.rowCount);
 };
 
-/* JOB: tarefas concluidas ha mais de N dias cujo arquivo ainda nao foi removido */
-exports.concluidasAntigas = function (dias) {
+/* JOB diario: tarefas SOLICITADAS ha mais de N dias, em qualquer status (com ou sem arquivo) */
+exports.solicitadasAntes = function (dias) {
   return db.manyOrNone(
     `SELECT id, name_file FROM tarefas
-      WHERE status = '2'
-        AND mensagem <> 'Arquivo expirado'
-        AND data_conclusao < to_char((now() - make_interval(days => $1)) AT TIME ZONE 'America/Sao_Paulo',
-                                      'YYYY-MM-DD HH24:MI:SS')`,
+      WHERE data_solicitacao < to_char((now() - make_interval(days => $1)) AT TIME ZONE 'America/Sao_Paulo',
+                                       'YYYY-MM-DD HH24:MI:SS')
+      ORDER BY id`,
     [dias],
   );
 };
 
-exports.marcarExpirada = function (id) {
-  return db.none(`UPDATE tarefas SET mensagem = 'Arquivo expirado' WHERE id = $1`, [id]);
+exports.excluir = function (id) {
+  return db.result(`DELETE FROM tarefas WHERE id = $1`, [id], (r) => r.rowCount);
+};
+
+/* exclusao pelo proprio usuario: so a dele e nunca enquanto estiver processando (status 1) */
+exports.excluirDoUsuario = function (id_empresa, id_usuario, id) {
+  return db.result(
+    `DELETE FROM tarefas WHERE id = $1 AND id_empresa = $2 AND id_usuario = $3 AND status <> '1'`,
+    [id, id_empresa, id_usuario],
+    (r) => r.rowCount,
+  );
 };

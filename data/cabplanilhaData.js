@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA cabplanilhas */
 const db = require('../infra/database');
 
@@ -18,7 +19,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getCabplanilha = function(id_empresa,id_evento,id){
-	strSql = ` select   
+	strSql = sql` select   
 			   cab.id_empresa as  id_empresa  
 			,  cab.id_evento as  id_evento  
 			,  cab.id as  id  
@@ -50,46 +51,46 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `cab.id_empresa = ${params.id_empresa} `;
+		where += sql`cab.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id_evento != null && params.id_evento !== 0){
 		if (where != "") where += " and "; 
-		where += `cab.id_evento = ${params.id_evento} `;
+		where += sql`cab.id_evento = ${params.id_evento} `;
 	}
 	if (params.id != null && params.id !== 0){
 		if (where != "") where += " and "; 
-		where += `cab.id = ${params.id} `;
+		where += sql`cab.id = ${params.id} `;
 	}
 	if (params.arquivo != null && params.arquivo.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `upper(cab.arquivo) = upper('${params.arquivo.replace(/'/g,"''")}') `;
+			 where +=  sql`upper(cab.arquivo) = upper('${params.arquivo.replace(/'/g,"''")}') `;
 		} else 
 		{
-			where += `cab.arquivo ilike '%${params.arquivo.trim().replace(/'/g,"''")}%' `;
+			where += sql`cab.arquivo ilike '%${params.arquivo.trim().replace(/'/g,"''")}%' `;
 		}
 	}
 	if (params.status != null && params.status.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `cab.status = '${params.status}' `;
+			 where +=  sql`cab.status = '${params.status}' `;
 		} else 
 		{
-			where += `cab.status like '%${params.status.trim()}%' `;
+			where += sql`cab.status like '%${params.status.trim()}%' `;
 		}
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM cabplanilhas cab   
 				 inner join eventos evento on evento.id_empresa = cab.id_empresa and evento.id = cab.id_evento   
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   cab.id_empresa as  id_empresa  
 			,  cab.id_evento as  id_evento  
 			,  cab.id as  id  
@@ -103,7 +104,7 @@ if (params) {
 			,  evento.descricao as  evento_descricao     
 			FROM cabplanilhas cab   
 				 inner join eventos evento on evento.id_empresa = cab.id_empresa and evento.id = cab.id_evento   
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -125,7 +126,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertCabplanilha = function(cabplanilha){
-	strSql = `insert into cabplanilhas (
+	strSql = sql`insert into cabplanilhas (
 		     id_empresa 
 		 ,   id_evento 
 		 ,   arquivo 
@@ -152,7 +153,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateCabplanilha = function(cabplanilha){
-	strSql = `update   cabplanilhas set  
+	strSql = sql`update   cabplanilhas set  
 		     arquivo = '${cabplanilha.arquivo}' 
  		 ,   total_linhas = ${cabplanilha.total_linhas} 
  		 ,   linhas_processadas = ${cabplanilha.linhas_processadas} 
@@ -165,7 +166,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteCabplanilha = function(id_empresa,id_evento,id){
-	strSql = `delete from cabplanilhas 
+	strSql = sql`delete from cabplanilhas 
 		 where id_empresa = ${id_empresa} and  id_evento = ${id_evento} and  id = ${id}  `;
  	return  db.oneOrNone(strSql);
 }

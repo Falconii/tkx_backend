@@ -6,6 +6,8 @@ const router = express.Router();
 const { autenticarToken } = require("../middleware/autenticartoken");
 
 router.use(autenticarToken);
+const { exigirGrupo } = require("../middleware/autorizacao");
+router.use(exigirGrupo(1, 3, 99)); // perfil conferido no servidor (403)
 
 router.post("/savefoto", uploadFoto.single("foto"), async function (req, res) {
   try {

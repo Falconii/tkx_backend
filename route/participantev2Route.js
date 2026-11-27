@@ -5,6 +5,29 @@ const router = express.Router();
 const { autenticarToken} = require('../middleware/autenticartoken');
 const participantev2Srv = require('../service/participantev2Service');
 router.use(autenticarToken); 
+const { exigirGrupoNaEscrita, ehGravacao } = require("../middleware/autorizacao");
+router.use(exigirGrupoNaEscrita(1, 3, 99)); // perfil conferido no servidor (403)
+// situacao do evento (a mesma regra da tela): alterar/excluir participante so com o evento 0 (Aguardando Liberacao) ou 1 (Aguardando Importacao);
+// incluir so em evento nao Encerrado. Erro de regra = 409 (nunca 401).
+router.use(async function (req, res, next) {
+  try {
+    if (!ehGravacao(req)) return next();
+    const partes = req.path.split("/").filter(Boolean); // DELETE /:id_empresa/:id_evento/:id
+    const id_evento = Number(req.method === "DELETE" ? partes[1] : req.body && req.body.id_evento);
+    const evento = id_evento ? await require("../service/eventoService").getEvento(req.id_empresa, id_evento) : null;
+    if (!evento) return res.status(409).json({ erro: "Regra de negócio", tabela: "Participantev2", message: "Evento Não Existe!" });
+    const status = String(evento.status);
+    if (req.method === "POST" && status === "4") {
+      return res.status(409).json({ erro: "Regra de negócio", tabela: "Participantev2", message: "Evento Encerrado Não Aceita Novos Participantes." });
+    }
+    if (req.method !== "POST" && status !== "0" && status !== "1") {
+      return res.status(409).json({ erro: "Regra de negócio", tabela: "Participantev2", message: "Participante Só Pode Ser Alterado Ou Excluído Com O Evento Aguardando Liberação Ou Importação." });
+    }
+    next();
+  } catch (err) {
+    res.status(500).json({ erro: "BAK-END", tabela: "Participantev2", message: err.message });
+  }
+});
 /* ROTA GETONE participantev2 */
 router.get("/:id_empresa/:id_evento/:id",async function(req, res) {try 
 	{

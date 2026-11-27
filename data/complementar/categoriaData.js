@@ -1,9 +1,10 @@
+const { sql, raw } = require("../../util/sqlSeguro");
 /* DATA categorias */
 const db = require('../../infra/database');
 
 /* CRUD GET */
 exports.getCategoriaBySigla = function(id_empresa,sigla){
-	strSql = ` select   
+	strSql = sql` select   
 			   cat.id_empresa as  id_empresa  
 			,  cat.id as  id  
 			,  cat.descricao as  descricao  

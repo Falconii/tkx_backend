@@ -9,8 +9,11 @@ const usuarioSrv = require('../service/usuarioService');
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 require('../util/shared'); 
+const { gerarSenhaTemporaria } = require('../util/senhaTemporaria');
 
 router.use(autenticarToken); 
+const { exigirGrupoNaEscrita } = require("../middleware/autorizacao");
+router.use(exigirGrupoNaEscrita(1, 3, 99)); // perfil conferido no servidor (403)
 /* ROTA GETONE usuario_evento */
 router.get("/:id_empresa/:id_evento/:cnpj_cpf",async function(req, res) {
 try 
@@ -70,6 +73,12 @@ try
 		const usuario_evento = req.body;
 		const id_usuario     = req.id_usuario;
 
+		// operador nao cadastra operadores (403, nunca 401: o front desloga em 401)
+		const executor = await usuarioSrv.getUsuario(req.id_empresa, req.id_usuario);
+		if (!executor || Number(executor.grupo) === 4) {
+			return res.status(403).json({ erro: 'Regra de negócio', tabela: 'Usuario_Evento', message: 'Opção Não Disponível Para OPERADORES' });
+		}
+
 		let usu = await usuarioComplentarSrv.getUsuarioByCpf(usuario_evento.id_empresa,usuario_evento.cnpj_cpf);
 
 		if (usu !== null) {
@@ -91,10 +100,11 @@ try
 		}
 		else
 		{
-			const senhaNova = "mudarsenha";
+			const senhaNova = gerarSenhaTemporaria(); // aleatoria, uma por operador novo
 			
 			const hashedPassword = await bcrypt.hash(senhaNova, 10);
 			
+			let senhaTemporaria = null;
 			if (usu == null) {
 					const hoje = new Date();
 					const userModel = {
@@ -124,12 +134,13 @@ try
 					usu = await usuarioSrv.insertUsuario(userModel);
 					user.id_usuario = usu.id;
 					await usuario_eventoSrv.updateUsuario_Evento(user);
+					senhaTemporaria = senhaNova; // operador novo: sem e-mail, a senha e mostrada UMA vez a quem cadastrou
 			} else {
 				    
 					usu.razao = user.razao;
 					usu = await usuarioSrv.updateUsuario(usu);
 			}
-			res.status(200).json(user);
+			res.status(200).json(senhaTemporaria ? { ...user, senha_temporaria: senhaTemporaria } : user);
 		}
 }
 catch (err)

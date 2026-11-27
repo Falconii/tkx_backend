@@ -623,6 +623,34 @@ exports.enviarEmailNovaSenha = async function (usuario, token) {
   }
 };
 
+const escapaHtml = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/* E-mail com a SENHA TEMPORARIA (aleatoria, uma por usuario). Esta e a unica via por onde ela viaja. */
+exports.enviarEmailSenhaTemporaria = async function (usuario, senha) {
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8" /><title>Senha Temporária</title></head>
+<body style="font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0;">
+  <div style="max-width: 640px; margin: 20px auto; background-color: #ffffff; border-radius: 6px; border: 1px solid #e0e0e0; padding: 20px 24px;">
+    <h1>Sua Senha Temporária</h1>
+    <p>${escapaHtml(usuario.razao)},</p>
+    <p>Uma nova senha temporária foi gerada para o seu acesso ao sistema:</p>
+    <p style="font-size: 22px; font-weight: bold; letter-spacing: 2px; background: #e8eaf6; padding: 12px; text-align: center;">${escapaHtml(senha)}</p>
+    <p>No primeiro acesso o sistema pedirá que você escolha uma nova senha. Não compartilhe esta senha.</p>
+    <p>Se você não solicitou essa alteração, entre em contato com o suporte imediatamente.</p>
+    <p>Atenciosamente,<br>Equipe de Suporte</p>
+  </div>
+</body>
+</html>`;
+  return resend.emails.send({
+    from: "Sistema <notificacoes@falconi-iot.com.br>",
+    to: usuario.email,
+    subject: `Sua Senha Temporária`,
+    html,
+  });
+};
+
 exports.preparaEmailNovaSenha = async function (id_empresa, id_usuario) {
 
   const usuario = await usuarioSrv.getUsuario(id_empresa, id_usuario);

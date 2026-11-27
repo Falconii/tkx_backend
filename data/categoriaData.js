@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA categorias */
 const db = require('../infra/database');
 
@@ -15,7 +16,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getCategoria = function(id_empresa,id){
-	strSql = ` select   
+	strSql = sql` select   
 			   cat.id_empresa as  id_empresa  
 			,  cat.id as  id  
 			,  cat.descricao as  descricao  
@@ -41,32 +42,32 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `cat.id_empresa = ${params.id_empresa} `;
+		where += sql`cat.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id != null && params.id !== 0){
 		if (where != "") where += " and "; 
-		where += `cat.id = ${params.id} `;
+		where += sql`cat.id = ${params.id} `;
 	}
 	if (params.descricao != null && params.descricao.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `upper(cat.descricao) = upper('${params.descricao.replace(/'/g, "''")}') `;
+			 where +=  sql`upper(cat.descricao) = upper('${params.descricao.replace(/'/g, "''")}') `;
 		} else 
 		{
-			where += `cat.descricao ilike '%${params.descricao.trim().replace(/'/g, "''")}%' `;
+			where += sql`cat.descricao ilike '%${params.descricao.trim().replace(/'/g, "''")}%' `;
 		}
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM categorias cat      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   cat.id_empresa as  id_empresa  
 			,  cat.id as  id  
 			,  cat.descricao as  descricao  
@@ -75,7 +76,7 @@ if (params) {
 			,  cat.user_insert as  user_insert  
 			,  cat.user_update as  user_update     
 			FROM categorias cat      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -92,7 +93,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertCategoria = function(categoria){
-	strSql = `insert into categorias (
+	strSql = sql`insert into categorias (
 		     id_empresa 
 		 ,   descricao 
 		 ,   contador 
@@ -113,7 +114,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateCategoria = function(categoria){
-	strSql = `update   categorias set  
+	strSql = sql`update   categorias set  
 		     descricao = '${categoria.descricao}' 
  		 ,   contador = '${categoria.contador}' 
  		 ,   sigla = '${categoria.sigla}' 
@@ -124,7 +125,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteCategoria = function(id_empresa,id){
-	strSql = `delete from categorias 
+	strSql = sql`delete from categorias 
 		 where id_empresa = ${id_empresa} and  id = ${id}  `;
  	return  db.oneOrNone(strSql);
 }

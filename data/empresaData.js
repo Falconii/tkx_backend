@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA empresas */
 const db = require('../infra/database');
 const shared = require("../util/shared.js");
@@ -28,7 +29,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getEmpresa = function(id){
-	strSql = ` select   
+	strSql = sql` select   
 			   emp.id as  id  
 			,  emp.cnpj_cpf as  cnpj_cpf  
 			,  emp.razao as  razao  
@@ -67,37 +68,37 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id != null && params.id !== 0){
 		if (where != "") where += " and "; 
-		where += `emp.id = ${params.id} `;
+		where += sql`emp.id = ${params.id} `;
 	}
 	if (params.razao != null && params.razao.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `emp.razao = '${params.razao}' `;
+			 where +=  sql`emp.razao = '${params.razao}' `;
 		} else 
 		{
-			where += `emp.razao like '%${params.razao.trim()}%' `;
+			where += sql`emp.razao like '%${params.razao.trim()}%' `;
 		}
 	}
 	if (params.cnpj_cpf != null && params.cnpj_cpf.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `emp.cnpj_cpf = '${params.cnpj_cpf}' `;
+			 where +=  sql`emp.cnpj_cpf = '${params.cnpj_cpf}' `;
 		} else 
 		{
-			where += `emp.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
+			where += sql`emp.cnpj_cpf like '%${params.cnpj_cpf.trim()}%' `;
 		}
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM empresas emp      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   emp.id as  id  
 			,  emp.cnpj_cpf as  cnpj_cpf  
 			,  emp.razao as  razao  
@@ -118,7 +119,7 @@ if (params) {
 			,  emp.user_insert as  user_insert  
 			,  emp.user_update as  user_update     
 			FROM empresas emp      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -147,7 +148,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertEmpresa = function(empresa){
-	strSql = `insert into empresas (
+	strSql = sql`insert into empresas (
 		     cnpj_cpf 
 		 ,   razao 
 		 ,   fantasi 
@@ -192,7 +193,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateEmpresa = function(empresa){
-	strSql = `update   empresas set  
+	strSql = sql`update   empresas set  
 		     cnpj_cpf = '${empresa.cnpj_cpf}' 
  		 ,   razao = '${empresa.razao}' 
  		 ,   fantasi = '${empresa.fantasi}' 
@@ -216,7 +217,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteEmpresa = function(id){
-	strSql = `delete from empresas 
+	strSql = sql`delete from empresas 
 		 where id = ${id}  `;
  	return  db.oneOrNone(strSql);
 }

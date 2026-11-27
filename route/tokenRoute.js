@@ -2,6 +2,11 @@
 const db = require("../infra/database");
 const express = require("express");
 const router = express.Router();
+const { autenticarToken } = require("../middleware/autenticartoken");
+const { exigirGrupo } = require("../middleware/autorizacao");
+// tokens de acesso NUNCA ficam abertos: login obrigatorio e somente TI (a tela nao usa esta rota)
+router.use(autenticarToken);
+router.use(exigirGrupo(99));
 const tokenSrv = require("../service/tokenService");
 
 /* ROTA GETONE token */

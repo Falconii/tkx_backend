@@ -8,19 +8,33 @@ const usuarioSrv = require("../service/usuarioService");
 const tokenSrv = require("../service/tokenService");
 
 const erroDB = require("../util/userfunctiondb");
+const regra = require("../util/regraUsuario");
 
 router.use(autenticarToken);
+
+/* quem esta chamando (sempre do token). Erros de regra: 403 (nunca 401: o front desloga em 401). */
+async function executorDe(req, res) {
+  const executor = await usuarioSrv.getUsuario(req.id_empresa, req.id_usuario);
+  if (!executor) {
+    res.status(403).json({ erro: "Regra de negócio", tabela: "Usuario", message: "Usuário Não Encontrado." });
+    return null;
+  }
+  return executor;
+}
+const negar = (res, message) => res.status(403).json({ erro: "Regra de negócio", tabela: "Usuario", message });
 /* ROTA GETONE usuario */
 router.get("/:id_empresa/:id", async function (req, res) {
   try {
-    const lsLista = await usuarioSrv.getUsuario(
-      req.params.id_empresa,
-      req.params.id,
-    );
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    if (Number(req.params.id) !== Number(executor.id) && regra.ehOperador(executor)) {
+      return negar(res, "Opção Não Disponível Para OPERADORES.");
+    }
+    const lsLista = await usuarioSrv.getUsuario(req.id_empresa, req.params.id);
     if (lsLista == null) {
       res.status(409).json({ message: "Usuario Não Encontrada." });
     } else {
-      res.status(200).json(lsLista);
+      res.status(200).json(regra.semSenha(lsLista));
     }
   } catch (err) {
     if (err.name == "MyExceptionDB") {
@@ -35,7 +49,10 @@ router.get("/:id_empresa/:id", async function (req, res) {
 /* ROTA GETALL usuario */
 router.get("/", async function (req, res) {
   try {
-    const lsLista = await usuarioSrv.getUsuarios();
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    if (regra.ehOperador(executor)) return negar(res, "Opção Não Disponível Para OPERADORES.");
+    const lsLista = (await usuarioSrv.getUsuarios()).map(regra.semSenha);
     if (lsLista.length == 0) {
       res
         .status(409)
@@ -56,12 +73,17 @@ router.get("/", async function (req, res) {
 /* ROTA INSERT usuario */
 router.post("/", async function (req, res) {
   try {
-    const usuario = req.body;
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    const usuario = { ...req.body, id_empresa: req.id_empresa };
+    if (!regra.podeAtribuirGrupo(executor, usuario.grupo)) {
+      return negar(res, "Você Não Tem Permissão Para Cadastrar Usuário Deste Grupo.");
+    }
     const registro = await usuarioSrv.insertUsuario(usuario);
     if (registro == null) {
       res.status(409).json({ message: "Usuario Cadastrado!" });
     } else {
-      res.status(200).json(registro);
+      res.status(200).json(regra.semSenha(registro));
     }
   } catch (err) {
     if (err.name == "MyExceptionDB") {
@@ -76,12 +98,28 @@ router.post("/", async function (req, res) {
 /* ROTA UPDATE usuario */
 router.put("/", async function (req, res) {
   try {
-    const usuario = req.body;
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    const atual = await usuarioSrv.getUsuario(req.id_empresa, Number(req.body.id));
+    if (!atual) return negar(res, "Usuário Não Encontrado.");
+    const usuario = { ...req.body, id_empresa: req.id_empresa };
+    if (Number(atual.id) === Number(executor.id)) {
+      // o proprio usuario: so dados de contato. Grupo, situacao e troca de senha ficam como estao.
+      usuario.grupo = atual.grupo;
+      usuario.ativo = atual.ativo;
+      usuario.trocarsenha = atual.trocarsenha;
+    } else {
+      if (!regra.podeGerenciar(executor, atual) || !regra.podeAtribuirGrupo(executor, usuario.grupo)) {
+        return negar(res, "Você Não Tem Permissão Para Alterar Este Usuário.");
+      }
+      usuario.ativo = atual.ativo; // a situacao so muda pela rota propria (e com a mesma regra)
+      usuario.trocarsenha = atual.trocarsenha;
+    }
     const registro = await usuarioSrv.updateUsuario(usuario);
     if (registro == null) {
       res.status(409).json({ message: "Usuario Alterado Com Sucesso!" });
     } else {
-      res.status(200).json(registro);
+      res.status(200).json(regra.semSenha(registro));
     }
   } catch (err) {
     if (err.name == "MyExceptionDB") {
@@ -96,12 +134,19 @@ router.put("/", async function (req, res) {
 
 router.put("/updateusuarioativo", async function (req, res) {
   try {
-    const usuario = req.body;
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    const atual = await usuarioSrv.getUsuario(req.id_empresa, Number(req.body.id));
+    if (!atual) return negar(res, "Usuário Não Encontrado.");
+    if (Number(atual.id) === Number(executor.id)) return negar(res, "Você Não Pode Alterar A Própria Situação.");
+    if (!regra.podeGerenciar(executor, atual)) return negar(res, "Você Não Tem Permissão Para Alterar Este Usuário.");
+    // so a situacao muda; o resto vem do cadastro (nada do corpo alem de S/N)
+    const usuario = { ...atual, ativo: req.body.ativo === "S" ? "S" : "N" };
     const registro = await usuarioSrv.updateUsuarioAtivo(usuario);
     if (registro == null) {
       res.status(409).json({ message: "Usuario Alterado Com Sucesso!" });
     } else {
-      res.status(200).json(registro);
+      res.status(200).json(regra.semSenha(registro));
     }
   } catch (err) {
     if (err.name == "MyExceptionDB") {
@@ -117,7 +162,13 @@ router.put("/updateusuarioativo", async function (req, res) {
 /* ROTA DELETE usuario */
 router.delete("/:id_empresa/:id", async function (req, res) {
   try {
-    await usuarioSrv.deleteUsuario(req.params.id_empresa, req.params.id);
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    const atual = await usuarioSrv.getUsuario(req.id_empresa, Number(req.params.id));
+    if (!atual) return negar(res, "Usuário Não Encontrado.");
+    if (Number(atual.id) === Number(executor.id)) return negar(res, "Você Não Pode Excluir O Próprio Usuário.");
+    if (!regra.podeGerenciar(executor, atual)) return negar(res, "Você Não Tem Permissão Para Excluir Este Usuário.");
+    await usuarioSrv.deleteUsuario(req.id_empresa, req.params.id);
     res.status(200).json({ message: "Usuario Excluído Com Sucesso!" });
   } catch (err) {
     if (err.name == "MyExceptionDB") {
@@ -146,8 +197,11 @@ router.post("/usuarios", async function (req, res) {
                           	}
                           */
   try {
-    const params = req.body;
-    const lsRegistros = await usuarioSrv.getUsuarios(params);
+    const executor = await executorDe(req, res);
+    if (!executor) return;
+    if (regra.ehOperador(executor)) return negar(res, "Opção Não Disponível Para OPERADORES.");
+    const params = { ...req.body, id_empresa: req.id_empresa };
+    const lsRegistros = (await usuarioSrv.getUsuarios(params)).map(regra.semSenha);
     if (lsRegistros.length == 0) {
       res.status(409).json({ message: "Usuario Nenhum Registro Encontrado!" });
     } else {

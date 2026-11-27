@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA tarefas */
 const db = require('../infra/database');
 
@@ -24,7 +25,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getTarefa = function(id_empresa,name_file){
-	strSql =  `SELECT
+	strSql =  sql`SELECT
 				tarefa.id_empresa      AS id_empresa,
 				tarefa.id              AS id,
 				tarefa.id_usuario      AS id_usuario,
@@ -57,49 +58,49 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `tarefa.id_empresa = ${params.id_empresa} `;
+		where += sql`tarefa.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.id != null && params.id !== 0){
 		if (where != "") where += " and "; 
-		where += `tarefa.id = ${params.id} `;
+		where += sql`tarefa.id = ${params.id} `;
 	}
 	if (params.id_usuario != null && params.id_usuario !== 0){
 		if (where != "") where += " and "; 
-		where += `tarefa.id_usuario = ${params.id_usuario} `;
+		where += sql`tarefa.id_usuario = ${params.id_usuario} `;
 	}
 	if (params.sigla != null && params.sigla.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `tarefa.sigla = '${params.sigla}' `;
+			 where +=  sql`tarefa.sigla = '${params.sigla}' `;
 		} else 
 		{
-			where += `tarefa.sigla like '%${params.sigla.trim()}%' `;
+			where += sql`tarefa.sigla like '%${params.sigla.trim()}%' `;
 		}
 	}
 	if (params.name_file != null && params.name_file.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `tarefa.name_file = '${params.name_file}' `;
+			 where +=  sql`tarefa.name_file = '${params.name_file}' `;
 		} else 
 		{
-			where += `tarefa.name_file like '%${params.name_file.trim()}%' `;
+			where += sql`tarefa.name_file like '%${params.name_file.trim()}%' `;
 		}
 	}
 	if (params.status != null && params.status.trim() !== ''){
 		if (where != "") where += " and ";
-			 where +=  `tarefa.status = '${params.status}' `;
+			 where +=  sql`tarefa.status = '${params.status}' `;
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM tarefas tarefa      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `SELECT
+		strSql = sql`SELECT
 				tarefa.id_empresa      AS id_empresa,
 				tarefa.id              AS id,
 				tarefa.id_usuario      AS id_usuario,
@@ -114,7 +115,7 @@ if (params) {
 				tarefa.user_insert     AS user_insert,
 				tarefa.user_update     AS user_update
 			FROM tarefas tarefa
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -136,7 +137,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertTarefa = function(tarefa){
-	const strSql = `
+	const strSql = sql`
 	INSERT INTO tarefas (
 		id_empresa,
 		id_usuario,
@@ -172,7 +173,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateTarefa = function(tarefa){
-	strSql = `update   tarefas set  
+	strSql = sql`update   tarefas set  
 		     id = ${tarefa.id} 
  		 ,   id_usuario = ${tarefa.id_usuario} 
  		 ,   id_file = '${tarefa.id_file}' 
@@ -189,7 +190,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteTarefa = function(id_empresa,name_file){
-	strSql = `delete from tarefas 
+	strSql = sql`delete from tarefas 
 		 where id_empresa = ${id_empresa} and  name_file = '${name_file}'  `;
  	return  db.oneOrNone(strSql);
 }

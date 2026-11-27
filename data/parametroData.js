@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA parametros */
 const db = require('../infra/database');
 
@@ -15,7 +16,7 @@ return [
 }; 
 /* CRUD GET */
 exports.getParametro = function(id_empresa,modulo,assinatura,id_usuario){
-	strSql = ` select   
+	strSql = sql` select   
 			   param.id_empresa as  id_empresa  
 			,  param.modulo as  modulo  
 			,  param.assinatura as  assinatura  
@@ -41,41 +42,41 @@ if (params) {
 	if (orderby != "") orderby = " order by " + orderby;
 	if (params.id_empresa != null && params.id_empresa !== 0){
 		if (where != "") where += " and "; 
-		where += `param.id_empresa = ${params.id_empresa} `;
+		where += sql`param.id_empresa = ${params.id_empresa} `;
 	}
 	if (params.modulo != null && params.modulo.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `param.modulo = '${params.modulo}' `;
+			 where +=  sql`param.modulo = '${params.modulo}' `;
 		} else 
 		{
-			where += `param.modulo like '%${params.modulo.trim()}%' `;
+			where += sql`param.modulo like '%${params.modulo.trim()}%' `;
 		}
 	}
 	if (params.assinatura != null && params.assinatura.trim() !== ''){
 		if (where != "") where += " and ";
 		if (params.sharp) { 
-			 where +=  `param.assinatura = '${params.assinatura}' `;
+			 where +=  sql`param.assinatura = '${params.assinatura}' `;
 		} else 
 		{
-			where += `param.assinatura like '%${params.assinatura.trim()}%' `;
+			where += sql`param.assinatura like '%${params.assinatura.trim()}%' `;
 		}
 	}
 	if (params.id_usuario != null && params.id_usuario !== 0){
 		if (where != "") where += " and "; 
-		where += `param.id_usuario = ${params.id_usuario} `;
+		where += sql`param.id_usuario = ${params.id_usuario} `;
 	}
 	if (where != "") where = " where " + where;
 	 if (params.pagina != null && params.pagina != 0) {
-		paginacao = `limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
+		paginacao = sql`limit ${params.tamPagina} offset((${params.pagina} -1) * ${params.tamPagina})`;
 	}
 	if (params.contador == 'S') {
-		sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+		sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM parametros param      
-				  ${ where} `;
+				  ${ raw(where)} `;
 		return db.one(sqlStr);
 	}  else {
-		strSql = `select   
+		strSql = sql`select   
 			   param.id_empresa as  id_empresa  
 			,  param.modulo as  modulo  
 			,  param.assinatura as  assinatura  
@@ -84,7 +85,7 @@ if (params) {
 			,  param.user_insert as  user_insert  
 			,  param.user_update as  user_update     
 			FROM parametros param      
-			${where} 			${ orderby} ${ paginacao} `;
+			${raw(where)} 			${ raw(orderby)} ${ raw(paginacao)} `;
 			return  db.manyOrNone(strSql);
 		}	}  else {
 		strSql = `select   
@@ -101,7 +102,7 @@ if (params) {
 }
 /* CRUD - INSERT */
  exports.insertParametro = function(parametro){
-	strSql = `insert into parametros (
+	strSql = sql`insert into parametros (
 		     id_empresa 
 		 ,   modulo 
 		 ,   assinatura 
@@ -124,7 +125,7 @@ if (params) {
 };
 /* CRUD - UPDATE */
  exports.updateParametro = function(parametro){
-	strSql = `update   parametros set  
+	strSql = sql`update   parametros set  
 		     parametro = '${parametro.parametro}' 
  		 ,   user_insert = ${parametro.user_insert} 
  		 ,   user_update = ${parametro.user_update} 
@@ -133,7 +134,7 @@ if (params) {
 }
 /* CRUD - DELETE */
  exports.deleteParametro = function(id_empresa,modulo,assinatura,id_usuario){
-	strSql = `delete from parametros 
+	strSql = sql`delete from parametros 
 		 where id_empresa = ${id_empresa} and  modulo = '${modulo}' and  assinatura = '${assinatura}' and  id_usuario = ${id_usuario}  `;
  	return  db.oneOrNone(strSql);
 }

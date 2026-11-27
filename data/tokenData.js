@@ -1,3 +1,4 @@
+const { sql, raw } = require("../util/sqlSeguro");
 /* DATA tokens */
 const db = require("../infra/database");
 
@@ -26,8 +27,8 @@ exports.getToken = function(id_empresa, id_usuario, token, tipo) {
 			,  token.user_insert as  user_insert  
 			,  token.user_update as  user_update    
  			FROM tokens token 	     
-			 where token.id_empresa = ${id_empresa} and  token.token = '${token}' and  token.tipo = '${tipo}' and  token.id_usuario = ${id_usuario}  `;
-    return db.oneOrNone(strSql);
+			 where token.id_empresa = $1 and  token.token = $2 and  token.tipo = $3 and  token.id_usuario = $4 `;
+    return db.oneOrNone(strSql, [id_empresa, String(token), String(tipo), id_usuario]);
 };
 
 /* CRUD - INSERT */
@@ -55,7 +56,7 @@ exports.insertToken = function(token) {
 
 /* CRUD - UPDATE */
 exports.updateToken = function(token) {
-    strSql = `update   tokens set  
+    strSql = sql`update   tokens set  
 		     validade = '${token.validade}' 
  		 ,   status = ${token.status} 
  		 ,   user_insert = ${token.user_insert} 
@@ -65,25 +66,15 @@ exports.updateToken = function(token) {
 };
 /* CRUD - DELETE */
 exports.deleteToken = function(id_empresa, token, tipo, id_usuario) {
-    strSql = `delete from tokens 
-		 where id_empresa = ${id_empresa} and  token = '${token}' and  tipo = '${tipo}' and  id_usuario = ${id_usuario}  `;
-    return db.oneOrNone(strSql);
+    return db.oneOrNone("delete from tokens where id_empresa = $1 and token = $2 and tipo = $3 and id_usuario = $4", [id_empresa, String(token), String(tipo), id_usuario]);
 };
 
 exports.deleteTokenByUser = function(id_empresa, id_usuario) {
-    const strSql = `
-        DELETE FROM tokens
-        WHERE id_empresa = ${id_empresa}
-          AND id_usuario = ${id_usuario}
-        RETURNING *;
-    `;
-    console.log("deleteSQL", strSql);
-    return db.any(strSql);
+    return db.any("DELETE FROM tokens WHERE id_empresa = $1 AND id_usuario = $2 RETURNING *", [id_empresa, id_usuario]);
 };
 
 exports.getTokenOnly = function(id_empresa, token) {
-    strSql = `SELECT * FROM tokens WHERE id_empresa = ${id_empresa} AND token = '${token}'`;
-    return db.oneOrNone(strSql);
+    return db.oneOrNone("SELECT * FROM tokens WHERE id_empresa = $1 AND token = $2", [id_empresa, String(token)]);
 };
 
 /* CRUD GET ALL*/
@@ -101,36 +92,36 @@ exports.getTokens = function(params) {
         if (orderby != "") orderby = " order by " + orderby;
         if (params.id_empresa != null && params.id_empresa !== 0) {
             if (where != "") where += " and ";
-            where += `token.id_empresa = ${params.id_empresa} `;
+            where += sql`token.id_empresa = ${params.id_empresa} `;
         }
         if (params.id_usuario != null && params.id_usuario !== 0) {
             if (where != "") where += " and ";
-            where += `token.id_usuario = ${params.id_usuario} `;
+            where += sql`token.id_usuario = ${params.id_usuario} `;
         }
         if (params.token != null && params.token.trim() !== "") {
             if (where != "") where += " and ";
             if (params.sharp) {
-                where += `token.token = '${params.token}' `;
+                where += sql`token.token = '${params.token}' `;
             } else {
-                where += `token.token like '%${params.token.trim()}%' `;
+                where += sql`token.token like '%${params.token.trim()}%' `;
             }
         }
         if (params.tipo != null && params.tipo.trim() !== "") {
             if (where != "") where += " and ";
             if (params.sharp) {
-                where += `token.tipo = '${params.tipo}' `;
+                where += sql`token.tipo = '${params.tipo}' `;
             } else {
-                where += `token.tipo like '%${params.tipo.trim()}%' `;
+                where += sql`token.tipo like '%${params.tipo.trim()}%' `;
             }
         }
         if (where != "") where = " where " + where;
         if (params.contador == "S") {
-            sqlStr = `SELECT COALESCE(COUNT(*),0) as total 
+            sqlStr = sql`SELECT COALESCE(COUNT(*),0) as total 
 				  FROM tokens token      
-				  ${where} `;
+				  ${raw(where)} `;
             return db.one(sqlStr);
         } else {
-            strSql = `select   
+            strSql = sql`select   
 			   token.id_empresa as  id_empresa  
 			,  token.id_usuario as  id_usuario  
 			,  token.token as  token  
@@ -140,7 +131,7 @@ exports.getTokens = function(params) {
 			,  token.user_insert as  user_insert  
 			,  token.user_update as  user_update     
 			FROM tokens token      
-			${where} 			${orderby} ${paginacao} `;
+			${raw(where)} 			${raw(orderby)} ${raw(paginacao)} `;
             return db.manyOrNone(strSql);
         }
     } else {
@@ -159,6 +150,5 @@ exports.getTokens = function(params) {
 };
 
 exports.getTokenOnly = function(id_empresa, token) {
-    strSql = `SELECT * FROM tokens WHERE id_empresa = ${id_empresa} AND token = '${token}'`;
-    return db.oneOrNone(strSql);
+    return db.oneOrNone("SELECT * FROM tokens WHERE id_empresa = $1 AND token = $2", [id_empresa, String(token)]);
 };

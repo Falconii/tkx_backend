@@ -1,3 +1,4 @@
+const { sql, raw } = require("../../util/sqlSeguro");
 /* DATA eventos */
 const db = require("../../infra/database");
 
@@ -16,7 +17,7 @@ exports.eventosDoDashboard = function (id_empresa, id_usuario, operador, executo
                    where ue.id_empresa = evento.id_empresa and ue.id_evento = evento.id
                      and ue.id_usuario = $2 and ue.ativo = 'S')`
     : "";
-  const strSql = `select
+  const strSql = sql`select
         evento.id_empresa as id_empresa
       , evento.id as id
       , evento.descricao as descricao
@@ -39,13 +40,13 @@ exports.eventosDoDashboard = function (id_empresa, id_usuario, operador, executo
       , usuario.razao as usuario_razao
     from eventos evento
     left join usuarios usuario on usuario.id_empresa = evento.id_empresa and usuario.id = evento.id_responsavel
-   where evento.id_empresa = $1 and evento.status = '3' ${vinculo}
+   where evento.id_empresa = $1 and evento.status = '3' ${raw(vinculo)}
    order by evento.descricao, evento.id`;
   return executor.manyOrNone(strSql, [id_empresa, id_usuario]);
 };
 
 exports.consultaEvento01 = function (evento) {
-  strSql = `select                  
+  strSql = sql`select                  
 					evento.descricao as  evento_descricao
 				,  participante.inscricao as  inscricao
 				,  participante.nome as  inscrito_nome
@@ -66,7 +67,7 @@ exports.consultaEvento01 = function (evento) {
 };
 
 exports.resumoCategoria = function (id_empresa,id_evento) {
-  strSql = `select  categoria.descricao as  categoria_descricao,count(*)::int4 as total
+  strSql = sql`select  categoria.descricao as  categoria_descricao,count(*)::int4 as total
 				FROM participantesv2 participante
 				inner join eventos evento on evento.id_empresa = participante.id_empresa and evento.id = participante.id_evento
 				inner join categorias categoria on categoria.id_empresa = participante.id_empresa and categoria.id = participante.id_categoria
@@ -79,7 +80,7 @@ exports.resumoCategoria = function (id_empresa,id_evento) {
 
 
 exports.resumoOperador = function (id_empresa,id_evento) {
-  strSql = `
+  strSql = sql`
 			select u.razao,count(*)::int4 as total
 			from  entregasv2 e 
 			inner join participantesv2 p on p.id_empresa = 1 and p.id_entrega = e.id 
@@ -90,7 +91,7 @@ exports.resumoOperador = function (id_empresa,id_evento) {
 };
 
 exports.resumoKit = function (id_empresa,id_evento) {
-  strSql = `
+  strSql = sql`
 			select e.tam_camisa , count(*) ::int4 as total
 				from entregasv2 e
 				inner join participantesv2 p

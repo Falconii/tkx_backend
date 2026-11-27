@@ -5,7 +5,15 @@ const router = express.Router();
 const parametroSrv = require('../../service/parametroService');
 const { autenticarToken} = require('../../middleware/autenticartoken');
 
-router.use(autenticarToken); 
+router.use(autenticarToken);
+// parametros (filtros salvos) sao de cada usuario: gravar/excluir so os proprios (403)
+router.use(function (req, res, next) {
+  const grava = req.method === "PUT" || req.method === "DELETE" || (req.method === "POST" && (req.path === "/" || req.path === "/atualizarparametro"));
+  if (!grava) return next();
+  const alvo = req.method === "DELETE" ? Number(req.path.split("/").filter(Boolean)[3]) : Number(req.body && req.body.id_usuario);
+  if (alvo !== Number(req.id_usuario)) return res.status(403).json({ erro: "Regra de negócio", message: "Parâmetro De Outro Usuário." });
+  next();
+});
 
 /* ATUALIZA parametro */
 router.post("/atualizarparametro", async function(req, res) {
